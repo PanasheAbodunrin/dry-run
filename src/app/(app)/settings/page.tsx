@@ -1,0 +1,62 @@
+import { PageHead } from "@/components/layout";
+import { Card, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui";
+import { parseDemoState } from "@/lib/demo-state";
+import { IconPlug } from "@/components/icons";
+import { SettingsClient } from "./settings-client";
+import { isAlpacaConfigured } from "@/lib/alpaca/config";
+import { getAccount } from "@/lib/alpaca/account";
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
+  const demo = parseDemoState((await searchParams).demo);
+
+  let connection: "connected" | "not-connected" | "error" = "not-connected";
+  if (demo === "default") {
+    if (!isAlpacaConfigured()) {
+      connection = "not-connected";
+    } else {
+      try {
+        await getAccount();
+        connection = "connected";
+      } catch {
+        connection = "error";
+      }
+    }
+  }
+
+  return (
+    <div>
+      <PageHead title="Settings" sub="Connection, account reset, and appearance." />
+
+      {demo === "loading" && (
+        <div className="flex max-w-[720px] flex-col gap-5">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-44" />
+        </div>
+      )}
+
+      {(demo === "empty" || (demo === "default" && connection === "not-connected")) && (
+        <div className="max-w-[720px]">
+          <Card>
+            <EmptyState
+              icon={<IconPlug className="h-full w-full" />}
+              title="Not connected to Alpaca"
+              description="Add ALPACA_API_KEY_ID and ALPACA_API_SECRET_KEY to .env.local — paper keys are free at app.alpaca.markets — then restart the dev server."
+              action={<Button variant="primary" className="mt-1" disabled>Connect Alpaca account</Button>}
+            />
+          </Card>
+        </div>
+      )}
+
+      {(demo === "error" || (demo === "default" && connection === "error")) && (
+        <div className="max-w-[720px]">
+          <Card>
+            <ErrorState title="Connection failed" description="Alpaca rejected the stored key — check ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY in .env.local, or it may have been revoked." action={<Button variant="secondary" className="mt-1">Reconnect</Button>} />
+          </Card>
+        </div>
+      )}
+
+      {demo === "default" && connection === "connected" && <SettingsClient />}
+    </div>
+  );
+}

@@ -40,6 +40,7 @@ export type RawOrder = {
   filled_avg_price: string | null;
   status: string;
   submitted_at: string;
+  filled_at: string | null;
   failed_at: string | null;
   canceled_at: string | null;
 };

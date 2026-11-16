@@ -48,6 +48,42 @@ export async function getOrderHistory(): Promise<Order[]> {
   return raw.map(mapOrder);
 }
 
+export type FilledFill = {
+  symbol: string;
+  side: "buy" | "sell";
+  qty: number;
+  price: number;
+  filledAt: number;
+};
+
+// Every filled (or partially filled) order ever placed, oldest first — used
+// to compute realised win rate / avg win / avg loss via FIFO lot matching.
+// Paginates in pages of 500 (Alpaca's max) since an account can accumulate
+// more closed orders than fit in one page.
+export async function getAllFilledFills(): Promise<FilledFill[]> {
+  const fills: FilledFill[] = [];
+  let until: string | undefined;
+
+  for (let page = 0; page < 50; page++) {
+    const query = new URLSearchParams({ status: "closed", limit: "500", direction: "desc" });
+    if (until) query.set("until", until);
+    const raw = await tradingGet<RawOrder[]>(`/v2/orders?${query}`);
+    if (raw.length === 0) break;
+
+    for (const o of raw) {
+      const qty = Number(o.filled_qty);
+      if (qty > 0 && o.filled_avg_price && o.filled_at) {
+        fills.push({ symbol: o.symbol, side: o.side, qty, price: Number(o.filled_avg_price), filledAt: new Date(o.filled_at).getTime() });
+      }
+    }
+
+    if (raw.length < 500) break;
+    until = raw[raw.length - 1].submitted_at;
+  }
+
+  return fills.sort((a, b) => a.filledAt - b.filledAt);
+}
+
 export type PlaceOrderInput = {
   symbol: string;
   side: "buy" | "sell";

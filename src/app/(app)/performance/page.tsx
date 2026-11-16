@@ -5,7 +5,7 @@ import { MonthlyReturnsHeatmap } from "@/components/charts-static";
 import { performanceStats as mockStats, monthlyReturns } from "@/lib/data";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconTrendingUp } from "@/components/icons";
-import { getEquityChartData, getComputedPerformanceStats, usingLiveAlpaca } from "@/lib/portfolio";
+import { getEquityChartData, getComputedPerformanceStats, getClosedTradeStats, usingLiveAlpaca } from "@/lib/portfolio";
 
 export default async function PerformancePage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   const demo = parseDemoState((await searchParams).demo);
@@ -13,13 +13,15 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
   let liveError = false;
   let equityData;
   let live: Awaited<ReturnType<typeof getComputedPerformanceStats>> = null;
+  let liveTrades: Awaited<ReturnType<typeof getClosedTradeStats>> = null;
   let notEnoughData = false;
 
   if (demo === "default") {
     try {
-      const [eq, stats] = await Promise.all([getEquityChartData(), getComputedPerformanceStats()]);
+      const [eq, stats, tradeStats] = await Promise.all([getEquityChartData(), getComputedPerformanceStats(), getClosedTradeStats()]);
       equityData = eq ?? undefined;
       live = stats;
+      liveTrades = tradeStats;
       if (usingLiveAlpaca && !stats) notEnoughData = true;
     } catch {
       liveError = true;
@@ -32,6 +34,11 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
     volatilityPct: live?.volatilityPct ?? mockStats.volatilityPct,
     sharpe: live?.sharpe ?? mockStats.sharpe,
     maxDrawdownPct: live?.maxDrawdownPct ?? mockStats.maxDrawdownPct,
+    winRatePct: liveTrades?.winRatePct ?? mockStats.winRatePct,
+    tradesWon: liveTrades?.tradesWon ?? mockStats.tradesWon,
+    tradesTotal: liveTrades?.tradesTotal ?? mockStats.tradesTotal,
+    avgWin: liveTrades?.avgWin ?? mockStats.avgWin,
+    avgLoss: liveTrades?.avgLoss ?? mockStats.avgLoss,
   };
 
   return (
@@ -73,13 +80,14 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
           </div>
           <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard label="Max drawdown" value={<PnlText abs={s.maxDrawdownPct} showAbs={false} pct={s.maxDrawdownPct} />} sub="Peak to trough" />
-            <StatCard label="Win rate" value={`${mockStats.winRatePct}%`} sub={`${mockStats.tradesWon} of ${mockStats.tradesTotal} closed trades${live ? " · mock" : ""}`} />
-            <StatCard label="Avg win" value={<PnlText abs={mockStats.avgWin} showPct={false} />} sub={`Per closed trade${live ? " · mock" : ""}`} />
-            <StatCard label="Avg loss" value={<PnlText abs={mockStats.avgLoss} showPct={false} />} sub={`Per closed trade${live ? " · mock" : ""}`} />
+            <StatCard label="Win rate" value={`${s.winRatePct.toFixed(0)}%`} sub={`${s.tradesWon} of ${s.tradesTotal} closed trades${liveTrades ? "" : live ? " · mock" : ""}`} />
+            <StatCard label="Avg win" value={<PnlText abs={s.avgWin} showPct={false} />} sub={`Per closed trade${liveTrades ? "" : live ? " · mock" : ""}`} />
+            <StatCard label="Avg loss" value={<PnlText abs={s.avgLoss} showPct={false} />} sub={`Per closed trade${liveTrades ? "" : live ? " · mock" : ""}`} />
           </div>
           {live && (
             <p className="mb-5 text-[12.5px] text-text-tertiary">
-              Return, volatility, Sharpe and drawdown are computed from your real Alpaca equity history. Win rate and avg win/loss need per-trade journal data this app doesn&rsquo;t persist yet, so those stay illustrative.
+              Return, volatility, Sharpe and drawdown are computed from your real Alpaca equity history
+              {liveTrades ? ", and win rate / avg win / avg loss from your real closed trades (FIFO-matched)." : ". Win rate and avg win/loss stay illustrative until you have at least one closed round-trip trade."}
             </p>
           )}
 

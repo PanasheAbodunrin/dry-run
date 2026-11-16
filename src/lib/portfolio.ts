@@ -2,7 +2,7 @@ import "server-only";
 import { isAlpacaConfigured } from "@/lib/alpaca/config";
 import { getAccount, getClock, getPortfolioHistory, getDailyPortfolioHistory, type PortfolioPeriod } from "@/lib/alpaca/account";
 import { getPositions as getAlpacaPositions } from "@/lib/alpaca/positions";
-import { getOpenOrders, getOrderHistory } from "@/lib/alpaca/orders";
+import { getOpenOrders, getOrderHistory, getAllFilledFills, type FilledFill } from "@/lib/alpaca/orders";
 import { getSnapshots, getBars, type Candle } from "@/lib/alpaca/market-data";
 import { getOrCreateWatchlist } from "@/lib/alpaca/watchlist";
 import {
@@ -145,11 +145,81 @@ function rebase(values: number[]): number[] {
   return values.map((v) => (v / base) * 100);
 }
 
+/* --------------------------- Closed-trade stats ---------------------------- */
+// Win rate / avg win / avg loss, computed by FIFO-matching every filled order
+// against the opposite-direction lots that came before it (long or short).
+// Each fill that closes some quantity of an existing lot becomes one closed
+// trade, with P&L summed across however many lots it closed against.
+
+export type ClosedTradeStats = {
+  winRatePct: number;
+  tradesWon: number;
+  tradesTotal: number;
+  avgWin: number;
+  avgLoss: number;
+};
+
+const QTY_EPSILON = 1e-6;
+
+export function computeClosedTradeStats(fills: FilledFill[]): ClosedTradeStats | null {
+  const bySymbol = new Map<string, FilledFill[]>();
+  for (const f of fills) {
+    if (!bySymbol.has(f.symbol)) bySymbol.set(f.symbol, []);
+    bySymbol.get(f.symbol)!.push(f);
+  }
+
+  const closedTradePnls: number[] = [];
+
+  for (const symbolFills of bySymbol.values()) {
+    const lots: { qty: number; price: number; direction: "long" | "short" }[] = [];
+
+    for (const fill of symbolFills) {
+      const openDirection = fill.side === "buy" ? "long" : "short";
+      const closeDirection = openDirection === "long" ? "short" : "long";
+      let remaining = fill.qty;
+      let closingPnl = 0;
+
+      while (remaining > QTY_EPSILON && lots[0]?.direction === closeDirection) {
+        const lot = lots[0];
+        const matchQty = Math.min(remaining, lot.qty);
+        closingPnl += closeDirection === "long" ? (fill.price - lot.price) * matchQty : (lot.price - fill.price) * matchQty;
+        lot.qty -= matchQty;
+        remaining -= matchQty;
+        if (lot.qty <= QTY_EPSILON) lots.shift();
+      }
+
+      if (remaining < fill.qty - QTY_EPSILON) closedTradePnls.push(closingPnl);
+      if (remaining > QTY_EPSILON) lots.push({ qty: remaining, price: fill.price, direction: openDirection });
+    }
+  }
+
+  if (closedTradePnls.length === 0) return null;
+
+  const wins = closedTradePnls.filter((p) => p > QTY_EPSILON);
+  const losses = closedTradePnls.filter((p) => p < -QTY_EPSILON);
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
+
+  return {
+    winRatePct: (wins.length / closedTradePnls.length) * 100,
+    tradesWon: wins.length,
+    tradesTotal: closedTradePnls.length,
+    avgWin: mean(wins),
+    avgLoss: mean(losses),
+  };
+}
+
+export async function getClosedTradeStats(): Promise<ClosedTradeStats | null> {
+  if (!usingLiveAlpaca) return null;
+  try {
+    const fills = await getAllFilledFills();
+    return computeClosedTradeStats(fills);
+  } catch {
+    return null;
+  }
+}
+
 /* ------------------------- Performance (computed) -------------------------- */
-// Only the stats derivable from the equity curve itself. Win rate / avg
-// win / avg loss need per-trade realised P&L, which requires a database of
-// matched buy/sell lots (journal entries) that this app doesn't persist yet
-// — see the README. Those stay on mock data until that's built.
+// Stats derivable from the equity curve itself.
 
 export type ComputedPerformanceStats = {
   totalReturnPct: number;

@@ -20,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000). Without any further setup, 
 
 Once those are set, the app switches to live data automatically — Settings will show "Connected", and Dashboard/Watchlist/Positions/Orders/Ticker detail all start reading and writing to your real Alpaca paper account. Every page still falls back to its built-in mock data if the keys are absent, so you can develop against either mode.
 
-**What's still mock-only, even when connected to Alpaca:** a few performance stats (win rate, avg win/avg loss) — these need per-trade realised P&L matched across fills, which this project doesn't compute yet. Everything else (equity, cash, positions, orders, watchlist, quotes, candlesticks, return/volatility/Sharpe/drawdown) is real once configured.
+Win rate and avg win/avg loss on the Performance page are computed from your real order history too — every filled order is FIFO-matched against the opposite-direction lots that came before it (handles partial closes and short positions), and each closing fill becomes one win or loss. They show as illustrative mock numbers until your account has at least one closed round-trip trade.
 
 You can preview any screen's loading/empty/error state regardless of connection by adding `?demo=loading`, `?demo=empty`, or `?demo=error` to its URL.
 
@@ -32,9 +32,9 @@ You can preview any screen's loading/empty/error state regardless of connection 
 4. Apply the schema: `supabase link --project-ref <your-ref>` then `supabase db push` (migration lives in `supabase/migrations/`).
 5. Restart `npm run dev`.
 
-Once those are set, the sign-in screen sends real magic-link emails via Supabase Auth, middleware (`src/middleware.ts`) protects every page behind a session, and the Journal reads and writes real rows in a `journal_entries` table (one row per user, enforced by Postgres row-level security). Placing an order with a "Why this trade?" note logs a journal entry automatically. Without these env vars set, sign-in falls back to a mock timeout and the Journal falls back to its built-in sample entries, same as Alpaca's mock fallback.
+Once those are set, the sign-in screen sends real magic-link emails via Supabase Auth, a proxy (`src/proxy.ts`) protects every page behind a session, and the Journal reads and writes real rows in a `journal_entries` table (one row per user, enforced by Postgres row-level security). Placing an order with a "Why this trade?" note logs a journal entry automatically. Without these env vars set, sign-in falls back to a mock timeout and the Journal falls back to its built-in sample entries, same as Alpaca's mock fallback.
 
-**What's still mock-only, even when connected to Supabase:** per-tag win-rate/return insights on the Journal's "Insights" tab, and journal entries always start with $0 realised P&L — both need the same closed-trade P&L matching mentioned above.
+**What's still mock-only, even when connected:** per-tag win-rate/return insights on the Journal's "Insights" tab, and journal entries always start at $0 realised P&L — both would need the closed-trade P&L matching (above) run per-entry rather than account-wide, which this project doesn't do yet.
 
 ## Stack
 

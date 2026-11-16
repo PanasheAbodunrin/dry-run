@@ -3,24 +3,24 @@
 import { useMemo, useState } from "react";
 import { Tabs, Segmented } from "@/components/ui-client";
 import { Card, PnlText, Tag, ConfidenceDots } from "@/components/ui";
-import { journalEntries, tagInsights } from "@/lib/data";
+import { tagInsights, type JournalEntry } from "@/lib/data";
 
-const ALL_TAGS = ["All tags", ...Array.from(new Set(journalEntries.flatMap((e) => e.tags)))];
-
-export function JournalClient() {
+export function JournalClient({ entries }: { entries: JournalEntry[] }) {
   const [tab, setTab] = useState<"entries" | "insights">("entries");
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
   const [tagFilter, setTagFilter] = useState("All tags");
-  const [selectedId, setSelectedId] = useState(journalEntries[0].id);
+  const [selectedId, setSelectedId] = useState(entries[0].id);
+
+  const allTags = useMemo(() => ["All tags", ...Array.from(new Set(entries.flatMap((e) => e.tags)))], [entries]);
 
   const filtered = useMemo(() => {
-    return journalEntries.filter((e) => {
+    return entries.filter((e) => {
       if (filter === "wins" && e.pnlAbs <= 0) return false;
       if (filter === "losses" && e.pnlAbs >= 0) return false;
       if (tagFilter !== "All tags" && !e.tags.includes(tagFilter)) return false;
       return true;
     });
-  }, [filter, tagFilter]);
+  }, [entries, filter, tagFilter]);
 
   const selected = filtered.find((e) => e.id === selectedId) ?? filtered[0];
 
@@ -34,7 +34,7 @@ export function JournalClient() {
         <>
           <div className="mb-4 flex flex-wrap gap-3">
             <Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "wins", label: "Wins" }, { value: "losses", label: "Losses" }]} />
-            <Segmented size="sm" value={tagFilter} onChange={setTagFilter} options={ALL_TAGS.map((t) => ({ value: t, label: t }))} />
+            <Segmented size="sm" value={tagFilter} onChange={setTagFilter} options={allTags.map((t) => ({ value: t, label: t }))} />
           </div>
 
           {filtered.length === 0 ? (

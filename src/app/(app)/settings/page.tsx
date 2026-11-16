@@ -3,14 +3,19 @@ import { Card, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui"
 import { parseDemoState } from "@/lib/demo-state";
 import { IconPlug } from "@/components/icons";
 import { SettingsClient } from "./settings-client";
+import { AccountCard } from "./account-card";
 import { isAlpacaConfigured } from "@/lib/alpaca/config";
 import { getAccount } from "@/lib/alpaca/account";
+import { getCurrentUserEmail } from "@/lib/auth";
+import { usingLiveSupabase } from "@/lib/journal";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   const demo = parseDemoState((await searchParams).demo);
 
   let connection: "connected" | "not-connected" | "error" = "not-connected";
+  let email: string | null = null;
   if (demo === "default") {
+    email = await getCurrentUserEmail();
     if (!isAlpacaConfigured()) {
       connection = "not-connected";
     } else {
@@ -26,6 +31,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <PageHead title="Settings" sub="Connection, account reset, and appearance." />
+
+      {demo === "default" && (
+        <div className="mb-5 max-w-[720px]">
+          <AccountCard email={email} live={usingLiveSupabase} />
+        </div>
+      )}
 
       {demo === "loading" && (
         <div className="flex max-w-[720px] flex-col gap-5">

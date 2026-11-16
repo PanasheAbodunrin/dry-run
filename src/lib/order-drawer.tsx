@@ -44,6 +44,7 @@ export function OrderDrawerProvider({ children }: { children: React.ReactNode })
     setSide(s);
     setSymbol(sym);
     setStep("build");
+    setNote("");
     setOpen(true);
   }, []);
   const closeDrawer = useCallback(() => setOpen(false), []);
@@ -86,12 +87,14 @@ export function OrderDrawerProvider({ children }: { children: React.ReactNode })
         tif,
         ...(amountMode === "shares" ? { qty } : { notional: qty }),
         ...(orderType === "limit" ? { limitPrice } : {}),
+        ...(note ? { note } : {}),
       });
       if (!res.ok) {
         setSubmitError(res.error);
         return;
       }
       setOpen(false);
+      setNote("");
       show("Order filled", `${side === "buy" ? "Bought" : "Sold"} ${Math.round(sharesForPreview)} ${symbol} @ $${(orderType === "limit" ? limitPrice : last).toFixed(2)} (paper)`);
       if (!res.mock) router.refresh();
     });

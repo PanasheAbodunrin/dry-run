@@ -1,7 +1,9 @@
 import { PaperBadge } from "@/components/ui";
 import { SignInForm } from "./sign-in-form";
 
-export default function SignInPage() {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-5">
       <div className="flex w-full max-w-[380px] flex-col gap-5">
@@ -17,6 +19,12 @@ export default function SignInPage() {
           </h1>
           <p className="mt-1 text-[13px] text-text-secondary">Practise the trade before you make it.</p>
         </div>
+
+        {error === "link" && (
+          <p className="rounded-md border border-loss-wash bg-loss-wash px-3 py-2 text-center text-[13px] text-loss">
+            That sign-in link is invalid or expired. Request a new one below.
+          </p>
+        )}
 
         <SignInForm />
 

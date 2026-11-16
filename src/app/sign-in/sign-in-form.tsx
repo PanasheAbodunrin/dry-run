@@ -4,17 +4,41 @@ import { useState } from "react";
 import Link from "next/link";
 import { Card, TextInput, Button, Field, Skeleton } from "@/components/ui";
 import { IconMail, IconAlert } from "@/components/icons";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/client";
 
 type Status = "idle" | "sending" | "sent" | "error";
+
+const live = isSupabaseConfigured();
 
 export function SignInForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  function send() {
+  async function send() {
     if (!email) return;
     setStatus("sending");
-    setTimeout(() => setStatus(Math.random() > 0.15 ? "sent" : "error"), 900);
+
+    if (!live) {
+      // No Supabase project configured — fall back to the same mock flow
+      // every other screen in the app uses when its backend isn't wired up.
+      setTimeout(() => setStatus(Math.random() > 0.15 ? "sent" : "error"), 900);
+      return;
+    }
+
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+      setStatus("error");
+      return;
+    }
+    setStatus("sent");
   }
 
   return (
@@ -56,14 +80,14 @@ export function SignInForm() {
         <div className="text-center">
           <IconAlert className="mx-auto mb-2.5 h-9 w-9 text-loss" />
           <h3 className="text-[15px] font-semibold">Couldn&rsquo;t send that link</h3>
-          <p className="mt-1.5 text-[13px] text-text-secondary">The mail relay timed out. Check the address and try again.</p>
+          <p className="mt-1.5 text-[13px] text-text-secondary">{errorMessage ?? "The mail relay timed out. Check the address and try again."}</p>
           <Button variant="primary" className="mt-4" onClick={send}>
             Try again
           </Button>
         </div>
       )}
 
-      {status === "sent" && (
+      {status === "sent" && !live && (
         <p className="mt-5 text-center text-[13px] text-text-tertiary">
           <Link href="/dashboard" className="font-semibold text-accent">
             Continue to dashboard →

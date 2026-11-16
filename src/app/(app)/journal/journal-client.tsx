@@ -5,13 +5,34 @@ import { Tabs, Segmented } from "@/components/ui-client";
 import { Card, PnlText, Tag, ConfidenceDots } from "@/components/ui";
 import { tagInsights, type JournalEntry } from "@/lib/data";
 
-export function JournalClient({ entries }: { entries: JournalEntry[] }) {
+export function JournalClient({ entries, live }: { entries: JournalEntry[]; live: boolean }) {
   const [tab, setTab] = useState<"entries" | "insights">("entries");
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
   const [tagFilter, setTagFilter] = useState("All tags");
   const [selectedId, setSelectedId] = useState(entries[0].id);
 
   const allTags = useMemo(() => ["All tags", ...Array.from(new Set(entries.flatMap((e) => e.tags)))], [entries]);
+
+  // Mock mode keeps the handcrafted tagInsights table (richer than the 4
+  // sample entries it's illustrating). Live mode computes real per-tag win
+  // rate / avg P&L from the user's own journal entries instead.
+  const computedTagInsights = useMemo(() => {
+    const byTag = new Map<string, JournalEntry[]>();
+    for (const e of entries) for (const t of e.tags) {
+      if (!byTag.has(t)) byTag.set(t, []);
+      byTag.get(t)!.push(e);
+    }
+    return Array.from(byTag.entries())
+      .map(([tag, es]) => ({
+        tag,
+        trades: es.length,
+        winRate: Math.round((es.filter((e) => e.pnlAbs > 0).length / es.length) * 100),
+        avgReturn: es.reduce((s, e) => s + e.pnlAbs, 0) / es.length,
+      }))
+      .sort((a, b) => b.trades - a.trades);
+  }, [entries]);
+
+  const insights = live ? computedTagInsights : tagInsights;
 
   const filtered = useMemo(() => {
     return entries.filter((e) => {
@@ -113,22 +134,28 @@ export function JournalClient({ entries }: { entries: JournalEntry[] }) {
                 <th className="border-b border-border bg-surface-2 px-4 py-2.5 text-left text-[11px] font-bold tracking-wider text-text-tertiary uppercase">Tag</th>
                 <th className="border-b border-border bg-surface-2 px-4 py-2.5 text-right text-[11px] font-bold tracking-wider text-text-tertiary uppercase">Trades</th>
                 <th className="border-b border-border bg-surface-2 px-4 py-2.5 text-right text-[11px] font-bold tracking-wider text-text-tertiary uppercase">Win rate</th>
-                <th className="border-b border-border bg-surface-2 px-4 py-2.5 text-right text-[11px] font-bold tracking-wider text-text-tertiary uppercase">Avg return</th>
+                <th className="border-b border-border bg-surface-2 px-4 py-2.5 text-right text-[11px] font-bold tracking-wider text-text-tertiary uppercase">{live ? "Avg P&L" : "Avg return"}</th>
               </tr>
             </thead>
             <tbody>
-              {tagInsights.map((row) => (
-                <tr key={row.tag} className="border-b border-border last:border-none hover:bg-surface-3">
-                  <td className="px-4 py-2.5">
-                    <Tag>{row.tag}</Tag>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular">{row.trades}</td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular">{row.winRate}%</td>
-                  <td className="px-4 py-2.5 text-right">
-                    <PnlText abs={row.avgReturn} showAbs={false} pct={row.avgReturn} />
-                  </td>
+              {insights.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-text-secondary">No tagged trades yet.</td>
                 </tr>
-              ))}
+              ) : (
+                insights.map((row) => (
+                  <tr key={row.tag} className="border-b border-border last:border-none hover:bg-surface-3">
+                    <td className="px-4 py-2.5">
+                      <Tag>{row.tag}</Tag>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular">{row.trades}</td>
+                    <td className="px-4 py-2.5 text-right font-mono tabular">{row.winRate}%</td>
+                    <td className="px-4 py-2.5 text-right">
+                      {live ? <PnlText abs={row.avgReturn} showPct={false} /> : <PnlText abs={row.avgReturn} showAbs={false} pct={row.avgReturn} />}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

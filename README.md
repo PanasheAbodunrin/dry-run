@@ -32,9 +32,7 @@ You can preview any screen's loading/empty/error state regardless of connection 
 4. Apply the schema: `supabase link --project-ref <your-ref>` then `supabase db push` (migration lives in `supabase/migrations/`).
 5. Restart `npm run dev`.
 
-Once those are set, the sign-in screen sends real magic-link emails via Supabase Auth, a proxy (`src/proxy.ts`) protects every page behind a session, and the Journal reads and writes real rows in a `journal_entries` table (one row per user, enforced by Postgres row-level security). Placing an order with a "Why this trade?" note logs a journal entry automatically. Without these env vars set, sign-in falls back to a mock timeout and the Journal falls back to its built-in sample entries, same as Alpaca's mock fallback.
-
-**What's still mock-only, even when connected:** per-tag win-rate/return insights on the Journal's "Insights" tab, and journal entries always start at $0 realised P&L — both would need the closed-trade P&L matching (above) run per-entry rather than account-wide, which this project doesn't do yet.
+Once those are set, the sign-in screen sends real magic-link emails via Supabase Auth, a proxy (`src/proxy.ts`) protects every page behind a session, and the Journal reads and writes real rows in a `journal_entries` table (one row per user, enforced by Postgres row-level security). Placing an order with a "Why this trade?" note logs a journal entry automatically and records the Alpaca order id against it. Journal entries start at $0 realised P&L and pick up their real result once that order's position is closed — the FIFO closed-trade matching described above runs per-entry too. The Journal's "Insights" tab then computes real per-tag win rate and avg P&L from your own entries instead of the illustrative mock table. Without these env vars set, sign-in falls back to a mock timeout and the Journal falls back to its built-in sample entries, same as Alpaca's mock fallback.
 
 ## Stack
 

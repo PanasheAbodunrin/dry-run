@@ -27,6 +27,7 @@ export async function placeOrderAction(input: PlaceOrderInput & { note?: string 
         qty: orderInput.qty,
         price: orderInput.limitPrice,
         thesis: note,
+        orderId: order.id,
       }).catch(() => {
         // Journal logging is best-effort — never block the order on it.
       });

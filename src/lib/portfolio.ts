@@ -161,14 +161,20 @@ export type ClosedTradeStats = {
 
 const QTY_EPSILON = 1e-6;
 
-export function computeClosedTradeStats(fills: FilledFill[]): ClosedTradeStats | null {
+type ClosedTrade = { orderId: string; pnl: number };
+
+// Shared FIFO core: walks each symbol's fills oldest-first, matching each
+// fill against the opposite-direction lots queued before it. A fill becomes
+// one closed trade (keyed by its order id) when it closes any quantity of an
+// existing lot — the leftover, if any, opens a new lot.
+function matchFifoClosedTrades(fills: FilledFill[]): ClosedTrade[] {
   const bySymbol = new Map<string, FilledFill[]>();
   for (const f of fills) {
     if (!bySymbol.has(f.symbol)) bySymbol.set(f.symbol, []);
     bySymbol.get(f.symbol)!.push(f);
   }
 
-  const closedTradePnls: number[] = [];
+  const closedTrades: ClosedTrade[] = [];
 
   for (const symbolFills of bySymbol.values()) {
     const lots: { qty: number; price: number; direction: "long" | "short" }[] = [];
@@ -188,11 +194,16 @@ export function computeClosedTradeStats(fills: FilledFill[]): ClosedTradeStats |
         if (lot.qty <= QTY_EPSILON) lots.shift();
       }
 
-      if (remaining < fill.qty - QTY_EPSILON) closedTradePnls.push(closingPnl);
+      if (remaining < fill.qty - QTY_EPSILON) closedTrades.push({ orderId: fill.orderId, pnl: closingPnl });
       if (remaining > QTY_EPSILON) lots.push({ qty: remaining, price: fill.price, direction: openDirection });
     }
   }
 
+  return closedTrades;
+}
+
+export function computeClosedTradeStats(fills: FilledFill[]): ClosedTradeStats | null {
+  const closedTradePnls = matchFifoClosedTrades(fills).map((t) => t.pnl);
   if (closedTradePnls.length === 0) return null;
 
   const wins = closedTradePnls.filter((p) => p > QTY_EPSILON);
@@ -213,6 +224,20 @@ export async function getClosedTradeStats(): Promise<ClosedTradeStats | null> {
   try {
     const fills = await getAllFilledFills();
     return computeClosedTradeStats(fills);
+  } catch {
+    return null;
+  }
+}
+
+// Maps an Alpaca order id to the realised P&L it closed, for journal entries
+// that log the order placed for a trade — once that order's position is
+// closed out, the journal can show its real result instead of $0.
+export async function getClosedTradePnlByOrderId(): Promise<Map<string, number> | null> {
+  if (!usingLiveAlpaca) return null;
+  try {
+    const fills = await getAllFilledFills();
+    const trades = matchFifoClosedTrades(fills);
+    return new Map(trades.map((t) => [t.orderId, t.pnl]));
   } catch {
     return null;
   }

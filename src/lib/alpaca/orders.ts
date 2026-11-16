@@ -49,6 +49,7 @@ export async function getOrderHistory(): Promise<Order[]> {
 }
 
 export type FilledFill = {
+  orderId: string;
   symbol: string;
   side: "buy" | "sell";
   qty: number;
@@ -73,7 +74,7 @@ export async function getAllFilledFills(): Promise<FilledFill[]> {
     for (const o of raw) {
       const qty = Number(o.filled_qty);
       if (qty > 0 && o.filled_avg_price && o.filled_at) {
-        fills.push({ symbol: o.symbol, side: o.side, qty, price: Number(o.filled_avg_price), filledAt: new Date(o.filled_at).getTime() });
+        fills.push({ orderId: o.id, symbol: o.symbol, side: o.side, qty, price: Number(o.filled_avg_price), filledAt: new Date(o.filled_at).getTime() });
       }
     }
 

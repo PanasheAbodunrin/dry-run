@@ -3,7 +3,7 @@ import { Card, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui"
 import { parseDemoState } from "@/lib/demo-state";
 import { IconBook } from "@/components/icons";
 import { JournalClient } from "./journal-client";
-import { getJournalEntries } from "@/lib/journal";
+import { getJournalEntries, usingLiveSupabase } from "@/lib/journal";
 
 export default async function JournalPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   const demo = parseDemoState((await searchParams).demo);
@@ -41,7 +41,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
         </Card>
       )}
 
-      {demo === "default" && !liveError && entries.length > 0 && <JournalClient entries={entries} />}
+      {demo === "default" && !liveError && entries.length > 0 && <JournalClient entries={entries} live={usingLiveSupabase} />}
     </div>
   );
 }

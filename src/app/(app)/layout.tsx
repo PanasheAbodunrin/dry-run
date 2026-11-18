@@ -1,5 +1,7 @@
 import { AppShell } from "@/components/layout";
+import { getTopbarSummary } from "@/lib/portfolio";
 
-export default function AppGroupLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+export default async function AppGroupLayout({ children }: { children: React.ReactNode }) {
+  const summary = await getTopbarSummary();
+  return <AppShell summary={summary}>{children}</AppShell>;
 }

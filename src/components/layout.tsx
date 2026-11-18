@@ -16,7 +16,7 @@ import {
   IconMoon,
 } from "./icons";
 import { useTheme } from "@/lib/theme";
-import { account } from "@/lib/data";
+import type { TopbarSummary } from "@/lib/portfolio";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: IconGrid },
@@ -99,7 +99,7 @@ function ThemeToggleButton() {
   );
 }
 
-export function Topbar() {
+export function Topbar({ summary }: { summary: TopbarSummary }) {
   return (
     <div className="sticky top-0 z-20 flex h-14 flex-none items-center gap-4 border-b border-border bg-surface-1 px-5">
       <div className="hidden w-[260px] cursor-text items-center gap-2 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-[13px] text-text-tertiary hover:border-border-strong sm:flex">
@@ -107,10 +107,10 @@ export function Topbar() {
         <span>Search ticker…</span>
         <span className="ml-auto rounded border border-border bg-surface-3 px-1.5 py-0.5 font-mono text-[11px] text-text-tertiary">⌘K</span>
       </div>
-      <MarketPill status="open" countdown="closes 21:00 UK · 2h 14m" />
+      <MarketPill status={summary.isOpen ? "open" : "closed"} countdown={summary.marketStatusLabel} />
       <div className="ml-auto flex items-center gap-4">
         <div className="hidden text-right sm:block">
-          <div className="font-mono text-sm font-semibold tabular">${account.equity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div className="font-mono text-sm font-semibold tabular">${summary.equity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
           <div className="text-[10.5px] text-text-tertiary">Account equity</div>
         </div>
         <ThemeToggleButton />
@@ -140,12 +140,12 @@ export function MobileTabBar() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, summary }: { children: React.ReactNode; summary: TopbarSummary }) {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
       <main className="min-w-0 flex-1">
-        <Topbar />
+        <Topbar summary={summary} />
         <div className="mx-auto max-w-[1280px] px-5 pt-6 pb-24 md:px-6 md:pb-10">{children}</div>
       </main>
       <MobileTabBar />

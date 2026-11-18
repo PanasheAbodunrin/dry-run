@@ -45,6 +45,39 @@ export async function getAccountSummary(): Promise<AccountSummary> {
   return { equity: acc.equity, cash: acc.cash, buyingPower: acc.buyingPower, todayPnlAbs, todayPnlPct, allTimePnlAbs, allTimePnlPct, isOpen: clock.isOpen };
 }
 
+/* ------------------------------- Topbar -------------------------------- */
+// A separate, cheaper query for the topbar shown on every page — just
+// equity and market clock, skipping the full portfolio-history fetch that
+// getAccountSummary does for the Dashboard's own stats.
+
+export type TopbarSummary = {
+  equity: number;
+  isOpen: boolean;
+  marketStatusLabel: string;
+};
+
+function formatMarketStatusLabel(clock: { isOpen: boolean; nextOpen: string; nextClose: string }): string {
+  const target = new Date(clock.isOpen ? clock.nextClose : clock.nextOpen);
+  const diffMs = Math.max(0, target.getTime() - Date.now());
+  const hours = Math.floor(diffMs / 3_600_000);
+  const minutes = Math.floor((diffMs % 3_600_000) / 60_000);
+  const timeLabel = target.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  const verb = clock.isOpen ? "closes" : "opens";
+  return `${verb} ${timeLabel} UK · ${hours}h ${minutes}m`;
+}
+
+export async function getTopbarSummary(): Promise<TopbarSummary> {
+  if (!usingLiveAlpaca) {
+    return { equity: mockAccount.equity, isOpen: true, marketStatusLabel: "closes 21:00 UK · 2h 14m" };
+  }
+  try {
+    const [acc, clock] = await Promise.all([getAccount(), getClock()]);
+    return { equity: acc.equity, isOpen: clock.isOpen, marketStatusLabel: formatMarketStatusLabel(clock) };
+  } catch {
+    return { equity: mockAccount.equity, isOpen: true, marketStatusLabel: "closes 21:00 UK · 2h 14m" };
+  }
+}
+
 /* ----------------------------- Positions ------------------------------ */
 
 export async function getPositionsData(): Promise<Position[]> {

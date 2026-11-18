@@ -25,7 +25,7 @@ export async function placeOrderAction(input: PlaceOrderInput & { note?: string 
         symbol: orderInput.symbol,
         side: orderInput.side,
         qty: orderInput.qty,
-        price: orderInput.limitPrice,
+        price: orderInput.limitPrice ?? order.avgFill,
         thesis: note,
         orderId: order.id,
       }).catch(() => {

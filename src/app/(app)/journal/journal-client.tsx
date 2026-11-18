@@ -88,7 +88,7 @@ export function JournalClient({ entries, live }: { entries: JournalEntry[]; live
                     <div>
                       <h3 className="text-[17px] font-semibold">
                         {selected.symbol} — {selected.side === "buy" ? "bought" : selected.side === "sell" ? "sold" : "hedged"}
-                        {selected.qty ? ` ${selected.qty} @ $${selected.price?.toFixed(2)}` : ""}
+                        {selected.qty ? ` ${selected.qty}${selected.price !== undefined ? ` @ $${selected.price.toFixed(2)}` : ""}` : ""}
                       </h3>
                       <div className="mt-0.5 text-xs text-text-tertiary">{selected.date}</div>
                     </div>

@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { journalEntries as mockJournalEntries, type JournalEntry } from "@/lib/data";
-import { getClosedTradePnlByOrderId } from "@/lib/portfolio";
+import { getJournalOrderOverlay } from "@/lib/portfolio";
 
 export const usingLiveSupabase = isSupabaseConfigured();
 
@@ -48,15 +48,19 @@ export async function getJournalEntries(): Promise<JournalEntry[]> {
   const { data, error } = await supabase.from("journal_entries").select("*").order("traded_at", { ascending: false });
   if (error || !data) return [];
 
-  // pnl_abs is stored as 0 at insert time (the trade hasn't closed yet) and
-  // never written back — realised P&L is overlaid here at read time by
-  // FIFO-matching the entry's order against closed-trade history, so it
-  // updates automatically once that order's position is closed out.
-  const pnlByOrderId = await getClosedTradePnlByOrderId().catch(() => null);
+  // pnl_abs is stored as 0 at insert time (the trade hasn't closed yet), and
+  // price is null for market orders (no limit price to log) — both are
+  // overlaid here at read time from the entry's order in Alpaca's fill
+  // history, so pnl_abs updates once the order's position is closed out and
+  // price fills in as soon as Alpaca reports the fill.
+  const overlay = await getJournalOrderOverlay().catch(() => null);
   return (data as JournalRow[]).map((row) => {
     const entry = rowToEntry(row);
-    const realisedPnl = row.order_id ? pnlByOrderId?.get(row.order_id) : undefined;
-    if (realisedPnl !== undefined) entry.pnlAbs = realisedPnl;
+    if (row.order_id) {
+      const realisedPnl = overlay?.pnlByOrderId.get(row.order_id);
+      if (realisedPnl !== undefined) entry.pnlAbs = realisedPnl;
+      if (entry.price === undefined) entry.price = overlay?.priceByOrderId.get(row.order_id);
+    }
     return entry;
   });
 }

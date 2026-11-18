@@ -229,15 +229,26 @@ export async function getClosedTradeStats(): Promise<ClosedTradeStats | null> {
   }
 }
 
-// Maps an Alpaca order id to the realised P&L it closed, for journal entries
-// that log the order placed for a trade — once that order's position is
-// closed out, the journal can show its real result instead of $0.
-export async function getClosedTradePnlByOrderId(): Promise<Map<string, number> | null> {
+export type JournalOrderOverlay = {
+  // Every order's real fill price, keyed by order id — journal entries log
+  // the limit price (if any) at order time, which is null for market
+  // orders, so this backfills the real price once Alpaca reports the fill.
+  priceByOrderId: Map<string, number>;
+  // The realised P&L an order closed, keyed by order id — set once that
+  // order's position is closed out, so the journal can show its real
+  // result instead of the $0 recorded when the entry was first logged.
+  pnlByOrderId: Map<string, number>;
+};
+
+export async function getJournalOrderOverlay(): Promise<JournalOrderOverlay | null> {
   if (!usingLiveAlpaca) return null;
   try {
     const fills = await getAllFilledFills();
     const trades = matchFifoClosedTrades(fills);
-    return new Map(trades.map((t) => [t.orderId, t.pnl]));
+    return {
+      priceByOrderId: new Map(fills.map((f) => [f.orderId, f.price])),
+      pnlByOrderId: new Map(trades.map((t) => [t.orderId, t.pnl])),
+    };
   } catch {
     return null;
   }

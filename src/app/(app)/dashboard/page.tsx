@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Card, CardHeader, StatCard, EmptyState, ErrorState, Skeleton, PnlText, Sparkline, TickerLogo, Tag, Button } from "@/components/ui";
 import { EquityChart } from "@/components/charts";
-import { journalEntries } from "@/lib/data";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconTrendingUp } from "@/components/icons";
 import { BuyPromptButtons } from "./buy-prompt-buttons";
 import { getAccountSummary, getWatchlistData, getEquityChartData, type AccountSummary } from "@/lib/portfolio";
-import type { Ticker } from "@/lib/data";
+import { getJournalEntries } from "@/lib/journal";
+import type { Ticker, JournalEntry } from "@/lib/data";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   const demo = parseDemoState((await searchParams).demo);
@@ -17,11 +17,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   let account: AccountSummary;
   let movers: Ticker[];
   let equityData;
+  let journalEntries: JournalEntry[];
   try {
-    const [acc, wl, eq] = await Promise.all([getAccountSummary(), getWatchlistData(), getEquityChartData()]);
+    const [acc, wl, eq, journal] = await Promise.all([getAccountSummary(), getWatchlistData(), getEquityChartData(), getJournalEntries()]);
     account = acc;
     movers = [...wl.tickers].sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct)).slice(0, 4);
     equityData = eq ?? undefined;
+    journalEntries = journal;
   } catch {
     return <DashboardError />;
   }
@@ -78,22 +80,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       <Card className="mt-5 p-5">
         <CardHeader title="Latest journal entries" action={<Link href="/journal" className="text-xs font-semibold text-text-secondary hover:text-text-primary">Open journal</Link>} />
-        <div className="flex flex-col">
-          {journalEntries.slice(0, 3).map((j) => (
-            <div key={j.id} className="flex flex-col gap-0.5 border-b border-border py-3 last:border-none">
-              <div className="flex justify-between">
-                <span className="text-[13.5px] font-bold">{j.symbol}</span>
-                <PnlText abs={j.pnlAbs} showPct={false} />
+        {journalEntries.length === 0 ? (
+          <p className="py-3 text-[13px] text-text-secondary">No journal entries yet — place an order with a &ldquo;Why this trade?&rdquo; note to log one.</p>
+        ) : (
+          <div className="flex flex-col">
+            {journalEntries.slice(0, 3).map((j) => (
+              <div key={j.id} className="flex flex-col gap-0.5 border-b border-border py-3 last:border-none">
+                <div className="flex justify-between">
+                  <span className="text-[13.5px] font-bold">{j.symbol}</span>
+                  <PnlText abs={j.pnlAbs} showPct={false} />
+                </div>
+                <p className="text-[13px] text-text-secondary">{j.thesis}</p>
+                <div className="mt-0.5 flex gap-1.5">
+                  {j.tags.map((t) => (
+                    <Tag key={t}>{t}</Tag>
+                  ))}
+                </div>
               </div>
-              <p className="text-[13px] text-text-secondary">{j.thesis}</p>
-              <div className="mt-0.5 flex gap-1.5">
-                {j.tags.map((t) => (
-                  <Tag key={t}>{t}</Tag>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </Card>
     </div>
   );

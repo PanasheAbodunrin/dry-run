@@ -192,10 +192,3 @@ export function findPosition(symbol: string): Position | undefined {
 export const tickerStats: Record<string, { marketCap: string; pe: string; range52w: string; avgVolume: string; divYield: string; beta: string }> = {
   AAPL: { marketCap: "$3.58T", pe: "31.4", range52w: "164.08 – 239.20", avgVolume: "58.2M", divYield: "0.44%", beta: "1.21" },
 };
-
-export const tickerNotes: Record<string, { date: string; summary: string; note: string }[]> = {
-  AAPL: [
-    { date: "Nov 12", summary: "bought 25 @ $221.60", note: "Services revenue beat, margin guide ahead of plan. Sizing small — already a large position." },
-    { date: "Aug 2", summary: "trimmed 20 @ $228.40", note: "Took some profit into strength ahead of the print, kept a core position." },
-  ],
-};

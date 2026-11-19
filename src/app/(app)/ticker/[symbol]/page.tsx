@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton, PnlText, TickerLogo, Button } from "@/components/ui";
 import { CandlestickChart } from "@/components/charts";
-import { findTicker, findPosition, tickerStats, tickerNotes, type Position } from "@/lib/data";
+import { findTicker, findPosition, tickerStats, type Position, type JournalEntry } from "@/lib/data";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconBriefcase } from "@/components/icons";
 import { TickerActions } from "./ticker-actions";
 import { getTickerQuote, getCandleChartData, getPositionsData, usingLiveAlpaca } from "@/lib/portfolio";
+import { getJournalEntries } from "@/lib/journal";
 
 export default async function TickerPage({ params, searchParams }: { params: Promise<{ symbol: string }>; searchParams: Promise<{ demo?: string }> }) {
   const { symbol: raw } = await params;
@@ -28,8 +29,16 @@ export default async function TickerPage({ params, searchParams }: { params: Pro
     }
   }
 
+  let notes: JournalEntry[] = [];
+  if (demo === "default") {
+    try {
+      notes = (await getJournalEntries()).filter((e) => e.symbol === symbol);
+    } catch {
+      // Notes are best-effort — a journal fetch failure shouldn't block the rest of the page.
+    }
+  }
+
   const stats = tickerStats[symbol];
-  const notes = tickerNotes[symbol] ?? [];
 
   return (
     <div>
@@ -95,11 +104,11 @@ export default async function TickerPage({ params, searchParams }: { params: Pro
                 ) : (
                   <div className="flex flex-col">
                     {notes.map((n) => (
-                      <div key={n.date} className="border-b border-border py-3 last:border-none">
+                      <div key={n.id} className="border-b border-border py-3 last:border-none">
                         <div className="text-xs text-text-tertiary">
-                          {n.date} · {n.summary}
+                          {n.date} · {noteSummary(n)}
                         </div>
-                        <p className="mt-0.5 text-[13px] text-text-secondary">{n.note}</p>
+                        <p className="mt-0.5 text-[13px] text-text-secondary">{n.review ?? n.thesis}</p>
                       </div>
                     ))}
                   </div>
@@ -135,6 +144,12 @@ export default async function TickerPage({ params, searchParams }: { params: Pro
       )}
     </div>
   );
+}
+
+function noteSummary(n: JournalEntry): string {
+  const verb = n.side === "buy" ? "bought" : n.side === "sell" ? "sold" : "hedged";
+  if (!n.qty) return verb;
+  return n.price !== undefined ? `${verb} ${n.qty} @ $${n.price.toFixed(2)}` : `${verb} ${n.qty}`;
 }
 
 function Stat({ label, value, big }: { label: string; value: string; big?: boolean }) {

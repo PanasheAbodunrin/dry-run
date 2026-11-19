@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { cx } from "@/components/ui";
 import { Segmented, RadioRow, Stepper, useToast } from "@/components/ui-client";
 import { IconInfo, IconX } from "@/components/icons";
-import { account, findPosition, findTicker } from "@/lib/data";
+import type { Position } from "@/lib/data";
 import { placeOrderAction } from "@/lib/actions";
 
 type Side = "buy" | "sell";
@@ -61,9 +61,28 @@ export function OrderDrawerProvider({ children }: { children: React.ReactNode })
     return () => window.removeEventListener("keydown", onKey);
   }, [openDrawer, closeDrawer]);
 
-  const ticker = findTicker(symbol);
-  const last = ticker?.last ?? 234.81;
-  const position = findPosition(symbol);
+  const [orderCtx, setOrderCtx] = useState<{ symbol: string; last: number; position: Position | null; buyingPower: number } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    fetch(`/api/order-context?symbol=${encodeURIComponent(symbol)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled) setOrderCtx({ symbol, ...data });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, symbol]);
+
+  // Stale context from the previous symbol (while the new one is still
+  // loading) reads as not-yet-loaded rather than flashing wrong numbers.
+  const ctx = orderCtx?.symbol === symbol ? orderCtx : null;
+  const last = ctx?.last ?? 234.81;
+  const position = ctx?.position ?? null;
+  const buyingPower = ctx?.buyingPower ?? 0;
 
   const estCost = useMemo(() => {
     const price = orderType === "limit" ? limitPrice : last;
@@ -71,7 +90,7 @@ export function OrderDrawerProvider({ children }: { children: React.ReactNode })
   }, [amountMode, qty, orderType, limitPrice, last]);
 
   const sharesForPreview = amountMode === "dollars" ? estCost / (orderType === "limit" ? limitPrice : last) : qty;
-  const buyingPowerAfter = side === "buy" ? account.buyingPower - estCost : account.buyingPower + estCost;
+  const buyingPowerAfter = side === "buy" ? buyingPower - estCost : buyingPower + estCost;
   const existingQty = position?.qty ?? 0;
   const existingCost = position ? position.avgCost * position.qty : 0;
   const positionAfterQty = side === "buy" ? existingQty + sharesForPreview : Math.max(0, existingQty - sharesForPreview);
@@ -171,9 +190,9 @@ export function OrderDrawerProvider({ children }: { children: React.ReactNode })
               </div>
 
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface-1 px-4 py-3">
-                <Row label="Estimated cost" value={`$${estCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} />
-                <Row label="Buying power after" value={`$${buyingPowerAfter.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} />
-                <Row label="Position after" value={`${positionAfterQty.toFixed(0)} sh · avg $${positionAfterAvg.toFixed(2)}`} />
+                <Row label="Estimated cost" value={ctx ? `$${estCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "…"} />
+                <Row label="Buying power after" value={ctx ? `$${buyingPowerAfter.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "…"} />
+                <Row label="Position after" value={ctx ? `${positionAfterQty.toFixed(0)} sh · avg $${positionAfterAvg.toFixed(2)}` : "…"} />
               </div>
 
               <div className="flex flex-col gap-1.5">

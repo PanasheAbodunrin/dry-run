@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/layout";
-import { Card, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui";
+import { Card, EmptyState, ErrorState, Skeleton } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconBook } from "@/components/icons";
 import { JournalClient } from "./journal-client";
@@ -37,7 +38,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
 
       {(demo === "error" || liveError) && (
         <Card>
-          <ErrorState title="Couldn't load your journal" description="Entries are stored locally and synced — sync failed this time." action={<Button variant="secondary" className="mt-1">Retry</Button>} />
+          <ErrorState title="Couldn't load your journal" description="Entries are stored locally and synced — sync failed this time." action={<RetryButton />} />
         </Card>
       )}
 

@@ -1,8 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { cx } from "./ui";
+import { useRouter } from "next/navigation";
+import { cx, Button } from "./ui";
 import { IconCheckCircle } from "./icons";
+
+/* ------------------------------ Retry button ----------------------------- */
+// ErrorState's "Retry" action across every page — re-requests the server
+// component's data rather than a full reload.
+
+export function RetryButton() {
+  const router = useRouter();
+  return (
+    <Button variant="secondary" className="mt-1" onClick={() => router.refresh()}>
+      Retry
+    </Button>
+  );
+}
 
 /* --------------------------- Segmented control --------------------------- */
 

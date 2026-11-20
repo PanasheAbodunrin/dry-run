@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Card, CardHeader, StatCard, EmptyState, ErrorState, Skeleton, PnlText, Sparkline, TickerLogo, Tag, Button } from "@/components/ui";
+import { Card, CardHeader, StatCard, EmptyState, ErrorState, Skeleton, PnlText, Sparkline, TickerLogo, Tag } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { EquityChart } from "@/components/charts";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconTrendingUp } from "@/components/icons";
@@ -149,7 +150,7 @@ function DashboardError() {
       <ErrorState
         title="Couldn't load your account"
         description="We lost connection to Alpaca's paper API. Your data is safe — this is just a display issue."
-        action={<Button variant="secondary" className="mt-1">Retry</Button>}
+        action={<RetryButton />}
       />
     </Card>
   );

@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/layout";
-import { Card, CardHeader, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui";
+import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { AllocationBar } from "@/components/charts-static";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconBriefcase } from "@/components/icons";
@@ -48,7 +49,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
 
       {(demo === "error" || liveError) && (
         <Card>
-          <ErrorState title="Positions are out of date" description="Live prices stopped syncing 4 minutes ago. Values below may be stale." action={<Button variant="secondary" className="mt-1">Retry</Button>} />
+          <ErrorState title="Positions are out of date" description="Live prices stopped syncing 4 minutes ago. Values below may be stale." action={<RetryButton />} />
         </Card>
       )}
 

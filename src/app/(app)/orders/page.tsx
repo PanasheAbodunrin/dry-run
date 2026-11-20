@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/layout";
-import { Card, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui";
+import { Card, EmptyState, ErrorState, Skeleton } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconClipboard } from "@/components/icons";
 import { OrdersClient } from "./orders-client";
@@ -40,7 +41,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
       {(demo === "error" || liveError) && (
         <Card>
-          <ErrorState title="Couldn't load orders" description="Alpaca's order API returned an error. Nothing was placed or cancelled." action={<Button variant="secondary" className="mt-1">Retry</Button>} />
+          <ErrorState title="Couldn't load orders" description="Alpaca's order API returned an error. Nothing was placed or cancelled." action={<RetryButton />} />
         </Card>
       )}
 

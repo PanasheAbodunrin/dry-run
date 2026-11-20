@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/layout";
-import { Card, CardHeader, StatCard, EmptyState, ErrorState, Skeleton, Button, PnlText } from "@/components/ui";
+import { Card, CardHeader, StatCard, EmptyState, ErrorState, Skeleton, PnlText } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { EquityChart, DrawdownChart } from "@/components/charts";
 import { MonthlyReturnsHeatmap } from "@/components/charts-static";
 import { performanceStats as mockStats, monthlyReturns } from "@/lib/data";
@@ -66,7 +67,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
 
       {(demo === "error" || liveError) && (
         <Card>
-          <ErrorState title="Couldn't compute performance" description="Something went wrong pulling your trade history. Try again in a moment." action={<Button variant="secondary" className="mt-1">Retry</Button>} />
+          <ErrorState title="Couldn't compute performance" description="Something went wrong pulling your trade history. Try again in a moment." action={<RetryButton />} />
         </Card>
       )}
 

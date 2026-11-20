@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Card, CardHeader, EmptyState, ErrorState, Skeleton, PnlText, TickerLogo, Button } from "@/components/ui";
+import { Card, CardHeader, EmptyState, ErrorState, Skeleton, PnlText, TickerLogo } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { CandlestickChart } from "@/components/charts";
 import { findTicker, findPosition, tickerStats, type Position, type JournalEntry } from "@/lib/data";
 import { parseDemoState } from "@/lib/demo-state";
@@ -71,7 +72,7 @@ export default async function TickerPage({ params, searchParams }: { params: Pro
 
       {(demo === "error" || liveError) && (
         <Card>
-          <ErrorState title={`Couldn't load ${symbol}`} description="The quote and candle feed didn't respond. Your position, if any, is unaffected." action={<Button variant="secondary" className="mt-1">Retry</Button>} />
+          <ErrorState title={`Couldn't load ${symbol}`} description="The quote and candle feed didn't respond. Your position, if any, is unaffected." action={<RetryButton />} />
         </Card>
       )}
 

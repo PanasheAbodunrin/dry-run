@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/layout";
-import { Card, EmptyState, ErrorState, Skeleton, Button, TextInput } from "@/components/ui";
+import { Card, EmptyState, ErrorState, Skeleton, TextInput } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconStar } from "@/components/icons";
 import { WatchlistTable } from "./watchlist-table";
@@ -44,7 +45,7 @@ export default async function WatchlistPage({ searchParams }: { searchParams: Pr
 
       {(demo === "error" || liveError) && (
         <Card>
-          <ErrorState title="Prices aren't updating" description="We couldn't reach the live quote feed. Last known prices are shown above." action={<Button variant="secondary" className="mt-1">Retry</Button>} />
+          <ErrorState title="Prices aren't updating" description="We couldn't reach the live quote feed. Last known prices are shown above." action={<RetryButton />} />
         </Card>
       )}
 

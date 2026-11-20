@@ -110,3 +110,7 @@ export async function placeOrder(input: PlaceOrderInput) {
 export async function cancelOrder(id: string) {
   await tradingDelete<void>(`/v2/orders/${id}`);
 }
+
+export async function cancelAllOrders() {
+  await tradingDelete<void>("/v2/orders");
+}

@@ -1,43 +1,129 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardHeader, Chip, Button } from "@/components/ui";
 import { Switch } from "@/components/ui-client";
 import { useTheme } from "@/lib/theme";
+import { setTradingPausedAction, resetAccountAction } from "@/lib/actions";
+import { readPriceFlashEnabled, writePriceFlashEnabled } from "@/components/price-flash";
 
-export function SettingsClient({ maskedApiKey, lastSynced }: { maskedApiKey: string; lastSynced: string }) {
+export function SettingsClient({
+  maskedApiKey,
+  lastSynced,
+  tradingPaused,
+  canPause,
+}: {
+  maskedApiKey: string;
+  lastSynced: string;
+  tradingPaused: boolean;
+  canPause: boolean;
+}) {
   const { theme, setTheme } = useTheme();
-  const [priceFlash, setPriceFlash] = useState(true);
+  const [priceFlash, setPriceFlashState] = useState(true);
   const [emailFill, setEmailFill] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydrate from localStorage, not a reactive sync loop
+    setPriceFlashState(readPriceFlashEnabled());
+  }, []);
+
+  function setPriceFlash(enabled: boolean) {
+    setPriceFlashState(enabled);
+    writePriceFlashEnabled(enabled);
+  }
+
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [isPausing, startPauseTransition] = useTransition();
+  const router = useRouter();
+
+  const [resetConfirming, setResetConfirming] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [isResetting, startResetTransition] = useTransition();
+
+  function setPaused(paused: boolean) {
+    setConnectionError(null);
+    startPauseTransition(async () => {
+      const res = await setTradingPausedAction(paused);
+      if (!res.ok) setConnectionError(res.error);
+      router.refresh();
+    });
+  }
+
+  function confirmReset() {
+    setResetError(null);
+    startResetTransition(async () => {
+      const res = await resetAccountAction();
+      if (!res.ok) {
+        setResetError(res.error);
+        return;
+      }
+      setResetConfirming(false);
+      router.refresh();
+    });
+  }
 
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
       <Card className="p-5">
-        <CardHeader title="Alpaca connection" action={<Chip tone="filled">Connected</Chip>} />
+        <CardHeader title="Alpaca connection" action={<Chip tone={tradingPaused ? "cancelled" : "filled"}>{tradingPaused ? "Trading paused" : "Connected"}</Chip>} />
         <div className="flex flex-col gap-2.5 text-[13px]">
           <Row label="Environment" value="Paper" />
           <Row label="API key" value={maskedApiKey} />
           <Row label="Last synced" value={lastSynced} />
         </div>
+        {tradingPaused && (
+          <p className="mt-3 text-[13px] text-text-secondary">
+            New orders are blocked. Positions, orders, and charts still show your real live data — this only stops you from placing trades.
+          </p>
+        )}
+        {connectionError && <p className="mt-3 text-[13px] text-loss">{connectionError}</p>}
         <div className="mt-4 flex gap-2">
-          <Button variant="secondary" size="sm" disabled title="Not yet implemented — edit ALPACA_API_KEY_ID in .env.local and restart the dev server instead">
-            Reconnect
-          </Button>
-          <Button variant="danger-ghost" size="sm" disabled title="Not yet implemented — remove the Alpaca keys from .env.local and restart the dev server instead">
-            Disconnect
-          </Button>
+          {canPause ? (
+            <>
+              <Button variant="secondary" size="sm" disabled={!tradingPaused || isPausing} onClick={() => setPaused(false)}>
+                Reconnect
+              </Button>
+              <Button variant="danger-ghost" size="sm" disabled={tradingPaused || isPausing} onClick={() => setPaused(true)}>
+                Disconnect
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" size="sm" disabled title="Requires Supabase to persist — add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local">
+                Reconnect
+              </Button>
+              <Button variant="danger-ghost" size="sm" disabled title="Requires Supabase to persist — add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local">
+                Disconnect
+              </Button>
+            </>
+          )}
         </div>
       </Card>
 
       <Card className="p-5">
         <CardHeader title="Reset paper account" />
         <p className="mb-4 text-[13px] text-text-secondary">
-          Would reset your cash balance back to $100,000 and permanently delete every open position, order and journal entry. Not yet implemented.
+          Cancels every open order, closes every position at the market (immediately if it&rsquo;s open, otherwise queued for next session), and
+          permanently deletes every journal entry. This can&rsquo;t be undone, and it won&rsquo;t reset your cash balance — Alpaca only exposes that
+          from its own dashboard.
         </p>
-        <Button variant="sell" disabled title="Not yet implemented">
-          Reset account
-        </Button>
+        {resetError && <p className="mb-3 text-[13px] text-loss">{resetError}</p>}
+        {resetConfirming ? (
+          <div className="flex items-center gap-2">
+            <Button variant="sell-solid" size="sm" onClick={confirmReset} disabled={isResetting}>
+              {isResetting ? "Resetting…" : "Confirm reset"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setResetConfirming(false)} disabled={isResetting}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button variant="sell" onClick={() => setResetConfirming(true)}>
+            Reset account
+          </Button>
+        )}
       </Card>
 
       <Card className="p-5">
@@ -57,8 +143,8 @@ export function SettingsClient({ maskedApiKey, lastSynced }: { maskedApiKey: str
           </div>
         </div>
         <ToggleRow label="Price flash on tick" checked={priceFlash} onChange={setPriceFlash} />
-        <ToggleRow label="Email on order fill" checked={emailFill} onChange={setEmailFill} />
-        <ToggleRow label="Weekly performance digest" checked={weeklyDigest} onChange={setWeeklyDigest} />
+        <ToggleRow label="Email on order fill" checked={emailFill} onChange={setEmailFill} note="Not yet implemented" />
+        <ToggleRow label="Weekly performance digest" checked={weeklyDigest} onChange={setWeeklyDigest} note="Not yet implemented" />
       </Card>
     </div>
   );
@@ -73,11 +159,14 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function ToggleRow({ label, checked, onChange, note }: { label: string; checked: boolean; onChange: (v: boolean) => void; note?: string }) {
   return (
     <div className="flex items-center justify-between py-2">
-      <span className="text-[13px]">{label}</span>
-      <Switch checked={checked} onChange={onChange} />
+      <span className="text-[13px]">
+        {label}
+        {note && <span className="ml-2 text-[11px] text-text-tertiary">{note}</span>}
+      </span>
+      <Switch checked={checked} onChange={onChange} disabled={Boolean(note)} />
     </div>
   );
 }

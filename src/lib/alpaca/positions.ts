@@ -1,5 +1,5 @@
 import "server-only";
-import { tradingGet } from "./client";
+import { tradingGet, tradingDelete } from "./client";
 import type { RawPosition } from "./types";
 import type { Position } from "@/lib/data";
 
@@ -26,4 +26,8 @@ export async function getPositions(): Promise<Position[]> {
       weightPct: Math.round((marketValue / total) * 100),
     };
   });
+}
+
+export async function closeAllPositions() {
+  await tradingDelete<void>("/v2/positions?cancel_orders=true");
 }

@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/layout";
 import { Card, EmptyState, ErrorState, Skeleton, Button } from "@/components/ui";
+import { RetryButton } from "@/components/ui-client";
 import { parseDemoState } from "@/lib/demo-state";
 import { IconPlug } from "@/components/icons";
 import { SettingsClient } from "./settings-client";
@@ -8,12 +9,14 @@ import { isAlpacaConfigured, getMaskedApiKeyId } from "@/lib/alpaca/config";
 import { getAccount } from "@/lib/alpaca/account";
 import { getCurrentUserEmail } from "@/lib/auth";
 import { usingLiveSupabase } from "@/lib/journal";
+import { getTradingPaused } from "@/lib/user-settings";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   const demo = parseDemoState((await searchParams).demo);
 
   let connection: "connected" | "not-connected" | "error" = "not-connected";
   let email: string | null = null;
+  let tradingPaused = false;
   if (demo === "default") {
     email = await getCurrentUserEmail();
     if (!isAlpacaConfigured()) {
@@ -22,6 +25,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       try {
         await getAccount();
         connection = "connected";
+        tradingPaused = await getTradingPaused();
       } catch {
         connection = "error";
       }
@@ -62,13 +66,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {(demo === "error" || (demo === "default" && connection === "error")) && (
         <div className="max-w-[720px]">
           <Card>
-            <ErrorState title="Connection failed" description="Alpaca rejected the stored key — check ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY in .env.local, or it may have been revoked." action={<Button variant="secondary" className="mt-1">Reconnect</Button>} />
+            <ErrorState title="Connection failed" description="Alpaca rejected the stored key — check ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY in .env.local, or it may have been revoked." action={<RetryButton />} />
           </Card>
         </div>
       )}
 
       {demo === "default" && connection === "connected" && (
-        <SettingsClient maskedApiKey={getMaskedApiKeyId() ?? "—"} lastSynced={new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} />
+        <SettingsClient
+          maskedApiKey={getMaskedApiKeyId() ?? "—"}
+          lastSynced={new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+          tradingPaused={tradingPaused}
+          canPause={usingLiveSupabase}
+        />
       )}
     </div>
   );

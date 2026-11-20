@@ -82,13 +82,14 @@ export function Tabs<T extends string>({
 
 /* --------------------------------- Switch --------------------------------- */
 
-export function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export function Switch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <button
       onClick={() => onChange(!checked)}
+      disabled={disabled}
       aria-pressed={checked}
       className={cx(
-        "relative h-[21px] w-9 flex-none rounded-full border transition",
+        "relative h-[21px] w-9 flex-none rounded-full border transition disabled:cursor-not-allowed disabled:opacity-40",
         checked ? "border-accent bg-accent-wash-strong" : "border-border-strong bg-surface-4"
       )}
     >

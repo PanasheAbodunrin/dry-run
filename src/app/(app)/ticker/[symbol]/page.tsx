@@ -8,6 +8,7 @@ import { IconBriefcase } from "@/components/icons";
 import { TickerActions } from "./ticker-actions";
 import { getTickerQuote, getCandleChartData, getPositionsData, usingLiveAlpaca } from "@/lib/portfolio";
 import { getJournalEntries } from "@/lib/journal";
+import { FlashingPrice } from "@/components/price-flash";
 
 export default async function TickerPage({ params, searchParams }: { params: Promise<{ symbol: string }>; searchParams: Promise<{ demo?: string }> }) {
   const { symbol: raw } = await params;
@@ -52,7 +53,11 @@ export default async function TickerPage({ params, searchParams }: { params: Pro
               <span className="text-[13px] text-text-tertiary">{ticker.name} · NASDAQ</span>
             </div>
             <div className="mt-0.5 flex items-baseline gap-2.5">
-              <span className="font-mono text-[22px] font-bold tabular">${ticker.last.toFixed(2)}</span>
+              {usingLiveAlpaca && demo === "default" ? (
+                <FlashingPrice symbol={symbol} initial={ticker.last} className="font-mono text-[22px] font-bold tabular" />
+              ) : (
+                <span className="font-mono text-[22px] font-bold tabular">${ticker.last.toFixed(2)}</span>
+              )}
               <PnlText abs={ticker.changeAbs} pct={ticker.changePct} suffix="today" />
             </div>
           </div>

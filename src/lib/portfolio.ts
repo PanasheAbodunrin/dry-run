@@ -194,13 +194,13 @@ export type ClosedTradeStats = {
 
 const QTY_EPSILON = 1e-6;
 
-type ClosedTrade = { orderId: string; pnl: number };
+export type ClosedTrade = { orderId: string; pnl: number };
 
 // Shared FIFO core: walks each symbol's fills oldest-first, matching each
 // fill against the opposite-direction lots queued before it. A fill becomes
 // one closed trade (keyed by its order id) when it closes any quantity of an
 // existing lot — the leftover, if any, opens a new lot.
-function matchFifoClosedTrades(fills: FilledFill[]): ClosedTrade[] {
+export function matchFifoClosedTrades(fills: FilledFill[]): ClosedTrade[] {
   const bySymbol = new Map<string, FilledFill[]>();
   for (const f of fills) {
     if (!bySymbol.has(f.symbol)) bySymbol.set(f.symbol, []);

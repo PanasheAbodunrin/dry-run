@@ -4,7 +4,7 @@ import { parseDemoState } from "@/lib/demo-state";
 import { IconPlug } from "@/components/icons";
 import { SettingsClient } from "./settings-client";
 import { AccountCard } from "./account-card";
-import { isAlpacaConfigured } from "@/lib/alpaca/config";
+import { isAlpacaConfigured, getMaskedApiKeyId } from "@/lib/alpaca/config";
 import { getAccount } from "@/lib/alpaca/account";
 import { getCurrentUserEmail } from "@/lib/auth";
 import { usingLiveSupabase } from "@/lib/journal";
@@ -67,7 +67,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
       )}
 
-      {demo === "default" && connection === "connected" && <SettingsClient />}
+      {demo === "default" && connection === "connected" && (
+        <SettingsClient maskedApiKey={getMaskedApiKeyId() ?? "—"} lastSynced={new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} />
+      )}
     </div>
   );
 }

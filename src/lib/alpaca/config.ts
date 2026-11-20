@@ -12,6 +12,13 @@ export function isAlpacaConfigured(): boolean {
   return Boolean(process.env.ALPACA_API_KEY_ID && process.env.ALPACA_API_SECRET_KEY);
 }
 
+export function getMaskedApiKeyId(): string | null {
+  const key = process.env.ALPACA_API_KEY_ID;
+  if (!key) return null;
+  if (key.length <= 8) return key;
+  return `${key.slice(0, 4)}${"•".repeat(key.length - 8)}${key.slice(-4)}`;
+}
+
 export function alpacaAuthHeaders(): Record<string, string> {
   const key = process.env.ALPACA_API_KEY_ID;
   const secret = process.env.ALPACA_API_SECRET_KEY;

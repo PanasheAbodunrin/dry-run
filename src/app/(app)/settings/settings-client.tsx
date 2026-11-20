@@ -5,12 +5,11 @@ import { Card, CardHeader, Chip, Button } from "@/components/ui";
 import { Switch } from "@/components/ui-client";
 import { useTheme } from "@/lib/theme";
 
-export function SettingsClient() {
+export function SettingsClient({ maskedApiKey, lastSynced }: { maskedApiKey: string; lastSynced: string }) {
   const { theme, setTheme } = useTheme();
   const [priceFlash, setPriceFlash] = useState(true);
   const [emailFill, setEmailFill] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(false);
-  const [resetConfirming, setResetConfirming] = useState(false);
 
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
@@ -18,34 +17,27 @@ export function SettingsClient() {
         <CardHeader title="Alpaca connection" action={<Chip tone="filled">Connected</Chip>} />
         <div className="flex flex-col gap-2.5 text-[13px]">
           <Row label="Environment" value="Paper" />
-          <Row label="API key" value="PK7F•••••••••K22A" />
-          <Row label="Last synced" value="just now" />
+          <Row label="API key" value={maskedApiKey} />
+          <Row label="Last synced" value={lastSynced} />
         </div>
         <div className="mt-4 flex gap-2">
-          <Button variant="secondary" size="sm">Reconnect</Button>
-          <Button variant="danger-ghost" size="sm">Disconnect</Button>
+          <Button variant="secondary" size="sm" disabled title="Not yet implemented — edit ALPACA_API_KEY_ID in .env.local and restart the dev server instead">
+            Reconnect
+          </Button>
+          <Button variant="danger-ghost" size="sm" disabled title="Not yet implemented — remove the Alpaca keys from .env.local and restart the dev server instead">
+            Disconnect
+          </Button>
         </div>
       </Card>
 
       <Card className="p-5">
         <CardHeader title="Reset paper account" />
         <p className="mb-4 text-[13px] text-text-secondary">
-          Resets your cash balance back to $100,000 and permanently deletes every open position, order and journal entry. This can&rsquo;t be undone.
+          Would reset your cash balance back to $100,000 and permanently delete every open position, order and journal entry. Not yet implemented.
         </p>
-        {resetConfirming ? (
-          <div className="flex items-center gap-2">
-            <Button variant="sell-solid" size="sm" onClick={() => setResetConfirming(false)}>
-              Confirm reset
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setResetConfirming(false)}>
-              Cancel
-            </Button>
-          </div>
-        ) : (
-          <Button variant="sell" onClick={() => setResetConfirming(true)}>
-            Reset account
-          </Button>
-        )}
+        <Button variant="sell" disabled title="Not yet implemented">
+          Reset account
+        </Button>
       </Card>
 
       <Card className="p-5">

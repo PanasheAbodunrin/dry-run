@@ -3,20 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx, PaperBadge, MarketPill } from "./ui";
-import {
-  IconGrid,
-  IconStar,
-  IconClipboard,
-  IconBriefcase,
-  IconTrendingUp,
-  IconBook,
-  IconGear,
-  IconSearch,
-  IconSun,
-  IconMoon,
-} from "./icons";
+import { IconGrid, IconStar, IconClipboard, IconBriefcase, IconTrendingUp, IconBook, IconGear, IconSun, IconMoon } from "./icons";
 import { useTheme } from "@/lib/theme";
 import type { TopbarSummary } from "@/lib/portfolio";
+import { SearchBar } from "./search-bar";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: IconGrid },
@@ -102,11 +92,7 @@ function ThemeToggleButton() {
 export function Topbar({ summary }: { summary: TopbarSummary }) {
   return (
     <div className="sticky top-0 z-20 flex h-14 flex-none items-center gap-4 border-b border-border bg-surface-1 px-5">
-      <div className="hidden w-[260px] cursor-text items-center gap-2 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-[13px] text-text-tertiary hover:border-border-strong sm:flex">
-        <IconSearch className="h-3.5 w-3.5 flex-none" />
-        <span>Search ticker…</span>
-        <span className="ml-auto rounded border border-border bg-surface-3 px-1.5 py-0.5 font-mono text-[11px] text-text-tertiary">⌘K</span>
-      </div>
+      <SearchBar />
       <MarketPill status={summary.isOpen ? "open" : "closed"} countdown={summary.marketStatusLabel} />
       <div className="ml-auto flex items-center gap-4">
         <div className="hidden text-right sm:block">

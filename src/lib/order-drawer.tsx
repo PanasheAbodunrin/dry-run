@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { useRouter } from "next/navigation";
 import { cx } from "@/components/ui";
 import { Segmented, RadioRow, Stepper, useToast } from "@/components/ui-client";
-import { IconInfo, IconX } from "@/components/icons";
+import { IconInfo, IconX, IconAlert } from "@/components/icons";
 import type { Position } from "@/lib/data";
 import { placeOrderAction } from "@/lib/actions";
 
@@ -241,7 +241,12 @@ export function OrderDrawerProvider({ children }: { children: React.ReactNode })
                 <IconInfo className="mt-0.5 h-3.5 w-3.5 flex-none" />
                 This is a simulated order placed with paper money. No real funds will move.
               </p>
-              {submitError && <p className="text-[13px] text-loss">{submitError}</p>}
+              {submitError && (
+                <div className="flex items-start gap-2 rounded-md border border-loss-wash bg-loss-wash px-3 py-2.5 text-[13px] text-loss">
+                  <IconAlert className="mt-0.5 h-4 w-4 flex-none" />
+                  <span>{submitError}</span>
+                </div>
+              )}
             </div>
             <div className="flex flex-none gap-2 border-t border-border px-5 py-5">
               <button className="flex-1 rounded-md border border-border-strong bg-surface-3 py-2.5 text-[13.5px] font-semibold hover:bg-surface-4" onClick={() => setStep("build")} disabled={isPending}>

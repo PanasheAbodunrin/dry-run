@@ -1,5 +1,7 @@
 # Dry Run
 
+[![CI](https://github.com/PanasheAbodunrin/dry-run/actions/workflows/ci.yml/badge.svg)](https://github.com/PanasheAbodunrin/dry-run/actions/workflows/ci.yml)
+
 Practise the trade before you make it — a personal paper-trading terminal for US stocks and ETFs, built on Next.js, Tailwind, and Alpaca's paper trading API.
 
 ## Getting started

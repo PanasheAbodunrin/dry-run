@@ -41,3 +41,7 @@ Next.js (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Alpaca Trad
 ## Deploy
 
 Standard Next.js app — deploys to [Vercel](https://vercel.com/new) with no extra config. Set `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as environment variables in the project settings there too.
+
+## CI
+
+Every push and PR runs lint and the Vitest suite via GitHub Actions (`.github/workflows/ci.yml`). A ruleset on `main` requires the `lint-and-test` check to pass before anything merges in.
